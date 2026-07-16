@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Register</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+    }
+
+    .form-box {
+      width: 320px;
+      margin: 70px auto;
+      background: white;
+      padding: 30px;
+      text-align: center;
+      border-radius: 10px;
+      box-shadow: 0 0 10px #ccc;
+    }
+
+    h2 {
+      color: #c0392b;
+      margin-bottom: 20px;
+    }
+
+    .input-box {
+      position: relative;
+      margin: 8px 0;
+    }
+
+    .input-box i {
+      position: absolute;
+      left: 10px;
+      top: 12px;
+      color: gray;
+      font-size: 14px;
+    }
+
+    .input-box input {
+      width: 100%;
+      padding: 10px 10px 10px 35px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 14px;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 12px;
+      background: #c0392b;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:hover { background: #a93226; }
+    button:disabled { background: #ccc; cursor: not-allowed; }
+
+    .login-link {
+      margin-top: 18px;
+      font-size: 14px;
+    }
+
+    .login-link a {
+      color: #c0392b;
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    #msg { display: none; }
+  </style>
+</head>
+
+<body>
+
+<div class="form-box">
+  <h2>Register</h2>
+
+  <div id="msg"></div>
+
+  <form id="registerForm">
+    <div class="input-box">
+      <i class="fa fa-user"></i>
+      <input type="text" id="fullName" placeholder="Full Name" required>
+    </div>
+
+    <div class="input-box">
+      <i class="fa fa-envelope"></i>
+      <input type="email" id="email" placeholder="Email" required>
+    </div>
+
+    <div class="input-box">
+      <i class="fa fa-lock"></i>
+      <input type="password" id="password" placeholder="Password" required minlength="6">
+    </div>
+
+    <div class="input-box">
+      <i class="fa fa-lock"></i>
+      <input type="password" id="confirmPassword" placeholder="Confirm Password" required minlength="6">
+    </div>
+
+    <button type="submit" id="submitBtn">Register</button>
+  </form>
+
+  <div class="login-link">
+    Already have an account?
+    <a href="login.html">Login Here</a>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  document.getElementById('registerForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Registering...';
+
+    try {
+      const data = await apiFetch('/api/auth/register', {
+        method: 'POST',
+        body: {
+          fullName: document.getElementById('fullName').value.trim(),
+          email: document.getElementById('email').value.trim(),
+          password: document.getElementById('password').value,
+          confirmPassword: document.getElementById('confirmPassword').value
+        }
+      });
+      showMessage('msg', data.message, false);
+      setTimeout(() => { window.location.href = 'login.html'; }, 1200);
+    } catch (err) {
+      showMessage('msg', err.message, true);
+      btn.disabled = false;
+      btn.textContent = 'Register';
+    }
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Donor Management</title>
+
+  <style>
+    body { font-family: Arial; background: #f5f5f5; margin: 0; }
+
+    h2 { text-align: center; color: #c0392b; margin-top: 20px; }
+
+    .top-bar{
+      display:flex;
+      justify-content:flex-end;
+      padding: 10px 20px 0;
+    }
+
+    .logout-btn{
+      background:none;
+      border:1px solid #c0392b;
+      color:#c0392b;
+      padding:6px 14px;
+      border-radius:5px;
+      cursor:pointer;
+      font-size:13px;
+    }
+
+    .container {
+      display: flex;
+      gap: 20px;
+      padding: 20px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+
+    .left { flex: 1; min-width: 280px; }
+
+    .title-box {
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px #ddd;
+      margin-bottom: 15px;
+    }
+
+    .title-box h3 { color: #c0392b; margin: 0; }
+    .title-box p { font-size: 14px; color: #666; margin-top: 5px; }
+
+    .form-box {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px #ccc;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      background: #c0392b;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover { background: #a93226; }
+    button:disabled { background: #ccc; cursor: not-allowed; }
+
+    .right { flex: 2; min-width: 320px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      box-shadow: 0 0 10px #ccc;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    th { background: #c0392b; color: white; padding: 10px; }
+    td { padding: 10px; text-align: center; border-bottom: 1px solid #eee; }
+
+    .available{ color: green; font-weight: bold; }
+    .not-available{ color: red; font-weight: bold; }
+
+    .action-btn{
+      padding: 5px 10px;
+      font-size: 12px;
+      width: auto;
+      display: inline-block;
+      margin: 2px;
+    }
+
+    .toggle-btn{ background: #2e86c1; }
+    .toggle-btn:hover{ background: #21618c; }
+    .delete-btn{ background: #922b21; }
+    .delete-btn:hover{ background: #641e16; }
+
+    #msg{ display: none; margin: 0 20px; }
+    .empty-row td{ padding: 20px; color: #888; }
+  </style>
+</head>
+
+<body>
+
+<div class="top-bar">
+  <button class="logout-btn" onclick="logout()">Logout</button>
+</div>
+
+<h2>Donor Management</h2>
+<div id="msg"></div>
+
+<div class="container">
+
+  <div class="left">
+
+    <div class="title-box">
+      <h3>Add Donors</h3>
+      <p>Add new donors and manage donor list</p>
+    </div>
+
+    <div class="form-box">
+      <form id="donorForm">
+        <input placeholder="Enter Name" id="name" required>
+        <select id="bloodGroup" required>
+          <option value="">Select Blood Group</option>
+          <option>A+</option><option>A-</option>
+          <option>B+</option><option>B-</option>
+          <option>AB+</option><option>AB-</option>
+          <option>O+</option><option>O-</option>
+        </select>
+        <input placeholder="City" id="city" required>
+        <input placeholder="Phone" id="phone" required>
+        <button type="submit" id="submitBtn">Add Donor</button>
+      </form>
+    </div>
+
+  </div>
+
+  <div class="right">
+    <table>
+      <tr>
+        <th>Name</th>
+        <th>Blood Group</th>
+        <th>City</th>
+        <th>Phone</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+      <tbody id="donorsBody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  (async function () {
+    const user = await requireAdminSession();
+    if (!user) return;
+    loadDonors();
+  })();
+
+  async function loadDonors() {
+    const tbody = document.getElementById('donorsBody');
+    try {
+      const data = await apiFetch('/api/donors');
+      if (!data.donors.length) {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="6">No donors yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = data.donors.map(d => `
+        <tr>
+          <td>${escapeHtml(d.name)}</td>
+          <td>${escapeHtml(d.bloodGroup)}</td>
+          <td>${escapeHtml(d.city)}</td>
+          <td>${escapeHtml(d.phone)}</td>
+          <td class="${d.available ? 'available' : 'not-available'}">${d.available ? 'Available' : 'Not Available'}</td>
+          <td>
+            <button class="action-btn toggle-btn" onclick="toggleAvailability(${d.id}, ${!d.available})">
+              Mark ${d.available ? 'Unavailable' : 'Available'}
+            </button>
+            <button class="action-btn delete-btn" onclick="deleteDonor(${d.id})">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    } catch (err) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="6">${err.message}</td></tr>`;
+    }
+  }
+
+  async function toggleAvailability(id, makeAvailable) {
+    try {
+      await apiFetch(`/api/donors/${id}/availability`, {
+        method: 'PUT',
+        body: { available: makeAvailable }
+      });
+      loadDonors();
+    } catch (err) {
+      showMessage('msg', err.message, true);
+    }
+  }
+
+  async function deleteDonor(id) {
+    if (!confirm('Remove this donor?')) return;
+    try {
+      await apiFetch(`/api/donors/${id}`, { method: 'DELETE' });
+      loadDonors();
+    } catch (err) {
+      showMessage('msg', err.message, true);
+    }
+  }
+
+  document.getElementById('donorForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Adding...';
+
+    try {
+      await apiFetch('/api/donors', {
+        method: 'POST',
+        body: {
+          name: document.getElementById('name').value.trim(),
+          bloodGroup: document.getElementById('bloodGroup').value,
+          city: document.getElementById('city').value.trim(),
+          phone: document.getElementById('phone').value.trim()
+        }
+      });
+      showMessage('msg', 'Donor added successfully.', false);
+      document.getElementById('donorForm').reset();
+      loadDonors();
+    } catch (err) {
+      showMessage('msg', err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Add Donor';
+    }
+  });
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+</script>
+
+</body>
+</html>

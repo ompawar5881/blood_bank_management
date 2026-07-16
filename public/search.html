@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Search Blood</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    *{ box-sizing: border-box; margin: 0; padding: 0; }
+
+    body{ font-family: Arial, sans-serif; background: #f5f5f5; }
+
+    .container{ width: 85%; margin: 40px auto; }
+
+    .search-box{
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px #ddd;
+      margin-bottom: 30px;
+    }
+
+    table{
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      box-shadow: 0 0 10px #ddd;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    th{ background: #c0392b; color: white; }
+
+    th, td{
+      padding: 12px;
+      text-align: center;
+      border-bottom: 1px solid #eee;
+    }
+
+    tr:hover{ background: #fafafa; }
+
+    .search-fields{
+      display:flex;
+      gap:15px;
+      align-items:flex-end;
+      flex-wrap:wrap;
+      justify-content:center;
+    }
+
+    .field{ display:flex; flex-direction:column; }
+
+    .field label{
+      margin-bottom:6px;
+      font-size:14px;
+      font-weight:bold;
+      color:#444;
+    }
+
+    .field select,
+    .field input{
+      width:210px;
+      padding:10px;
+      border:1px solid #ccc;
+      border-radius:5px;
+      font-size:14px;
+    }
+
+    .search-btn button{
+      padding:10px 18px;
+      background:#c0392b;
+      color:white;
+      border:none;
+      border-radius:5px;
+      cursor:pointer;
+    }
+
+    .search-text{ text-align: left; color: #666; font-size: 14px; margin-bottom: 20px; }
+    .search-box h2{ text-align: left; color: #c0392b; margin-bottom: 6px; }
+    .result-title{ color: #c0392b; margin-bottom: 12px; font-size: 22px; }
+    .available{ color: green; font-weight: bold; }
+    .not-available{ color: red; font-weight: bold; }
+    .empty-row td{ padding: 20px; color: #888; }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="search-box">
+    <h2>Search Blood</h2>
+    <p class="search-text">Search available blood by group and location</p>
+
+    <form id="searchForm">
+      <div class="search-fields">
+
+        <div class="field">
+          <label>Blood Group</label>
+          <select id="bloodGroup">
+            <option value="">Select Blood Group</option>
+            <option>A+</option>
+            <option>A-</option>
+            <option>B+</option>
+            <option>B-</option>
+            <option>AB+</option>
+            <option>AB-</option>
+            <option>O+</option>
+            <option>O-</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Location / City</label>
+          <input type="text" id="city" placeholder="Enter City">
+        </div>
+
+        <div class="field search-btn">
+          <label>&nbsp;</label>
+          <button type="submit"><i class="fa fa-search"></i> Search</button>
+        </div>
+
+      </div>
+    </form>
+  </div>
+
+  <h3 class="result-title">Search Result</h3>
+
+  <table>
+    <tr>
+      <th>Name</th>
+      <th>Blood Group</th>
+      <th>City</th>
+      <th>Phone</th>
+      <th>Status</th>
+    </tr>
+    <tbody id="resultsBody"></tbody>
+  </table>
+
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  async function loadDonors(bloodGroup, city) {
+    const params = new URLSearchParams();
+    if (bloodGroup) params.set('bloodGroup', bloodGroup);
+    if (city) params.set('city', city);
+
+    const tbody = document.getElementById('resultsBody');
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Loading...</td></tr>';
+
+    try {
+      const data = await apiFetch('/api/donors?' + params.toString());
+      renderResults(data.donors);
+    } catch (err) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="5">${err.message}</td></tr>`;
+    }
+  }
+
+  function renderResults(donors) {
+    const tbody = document.getElementById('resultsBody');
+    if (!donors.length) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="5">No donors found matching your search.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = donors.map(d => `
+      <tr>
+        <td>${escapeHtml(d.name)}</td>
+        <td>${escapeHtml(d.bloodGroup)}</td>
+        <td>${escapeHtml(d.city)}</td>
+        <td>${escapeHtml(d.phone)}</td>
+        <td class="${d.available ? 'available' : 'not-available'}">${d.available ? 'Available' : 'Not Available'}</td>
+      </tr>
+    `).join('');
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  document.getElementById('searchForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const bloodGroup = document.getElementById('bloodGroup').value;
+    const city = document.getElementById('city').value.trim();
+    loadDonors(bloodGroup, city);
+  });
+
+  // Load all donors on first visit
+  loadDonors('', '');
+</script>
+
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Request Blood</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    *{ box-sizing:border-box; margin:0; padding:0; }
+    body{ font-family: Arial, sans-serif; background:#f5f5f5; }
+    .container{ width: 90%; max-width: 1100px; margin: 40px auto; }
+    .main-box{ display: flex; gap: 20px; flex-wrap: wrap; }
+
+    .request-form{
+      flex: 1;
+      min-width: 550px;
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px #ddd;
+    }
+
+    h2{ color: #c0392b; margin-bottom: 6px; }
+    .sub-text{ color: #666; font-size: 14px; margin-bottom: 18px; }
+    .field{ margin-bottom: 12px; }
+
+    .field label{
+      display: block;
+      margin-bottom: 5px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #444;
+    }
+
+    .field input,
+    .field select,
+    .field textarea{
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 14px;
+    }
+
+    textarea{ resize: none; height: 80px; }
+
+    button{
+      width: 100%;
+      padding: 11px;
+      background: #c0392b;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:hover{ background: #a93226; }
+    button:disabled{ background: #ccc; cursor: not-allowed; }
+
+    .right-box{
+      flex: 1;
+      min-width: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .info-box{
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px #ddd;
+    }
+
+    .info-box h3{ color: #c0392b; margin-bottom: 12px; }
+
+    .info-box ul{
+      padding-left: 18px;
+      color: #555;
+      line-height: 1.8;
+      font-size: 14px;
+    }
+
+    #msg{ display: none; }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="main-box">
+
+    <div class="request-form">
+      <h2>Request Blood</h2>
+      <p class="sub-text">Fill the form to request blood quickly</p>
+
+      <div id="msg"></div>
+
+      <form id="requestForm">
+        <div class="field">
+          <label>Patient Name</label>
+          <input type="text" id="patientName" placeholder="Enter Patient Name" required>
+        </div>
+
+        <div class="field">
+          <label>Blood Group</label>
+          <select id="bloodGroup" required>
+            <option value="">Select Blood Group</option>
+            <option>A+</option>
+            <option>A-</option>
+            <option>B+</option>
+            <option>B-</option>
+            <option>AB+</option>
+            <option>AB-</option>
+            <option>O+</option>
+            <option>O-</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>City / Location</label>
+          <input type="text" id="city" placeholder="Enter City" required>
+        </div>
+
+        <div class="field">
+          <label>Contact Number</label>
+          <input type="text" id="phone" placeholder="Enter Mobile Number" required>
+        </div>
+
+        <div class="field">
+          <label>Message</label>
+          <textarea id="message" placeholder="Enter request details"></textarea>
+        </div>
+
+        <button type="submit" id="submitBtn"><i class="fa fa-paper-plane"></i> Submit Request</button>
+      </form>
+    </div>
+
+    <div class="right-box">
+      <div class="info-box">
+        <h3>Important</h3>
+        <ul>
+          <li>Provide the correct blood group.</li>
+          <li>Enter valid contact information.</li>
+          <li>Mention hospital or emergency details clearly.</li>
+          <li>Submit only genuine urgent requests.</li>
+        </ul>
+      </div>
+
+      <div class="info-box">
+        <h3>Tips</h3>
+        <ul>
+          <li>Search nearby donors first.</li>
+          <li>Contact multiple donors for faster response.</li>
+          <li>Keep patient details ready before calling.</li>
+          <li>Double-check city and blood group.</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  (async function () {
+    // Must be logged in to submit a request
+    const user = await requireLogin();
+    if (!user) return;
+  })();
+
+  document.getElementById('requestForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Submitting...';
+
+    try {
+      const data = await apiFetch('/api/requests', {
+        method: 'POST',
+        body: {
+          patientName: document.getElementById('patientName').value.trim(),
+          bloodGroup: document.getElementById('bloodGroup').value,
+          city: document.getElementById('city').value.trim(),
+          phone: document.getElementById('phone').value.trim(),
+          message: document.getElementById('message').value.trim()
+        }
+      });
+      showMessage('msg', data.message, false);
+      document.getElementById('requestForm').reset();
+    } catch (err) {
+      showMessage('msg', err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa fa-paper-plane"></i> Submit Request';
+    }
+  });
+</script>
+
+</body>
+</html>
